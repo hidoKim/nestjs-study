@@ -1,18 +1,28 @@
-import express, { Request, Response, NextFunction } from "express";
+import express from "express";
+import "dotenv/config";
+import { loggerMiddleware } from "./middlewares/logger";
+import { timingMiddleware } from "./middlewares/timing";
+import { errorHandler } from "./middlewares/error";
 
 const app = express();
-const port = 3000;
+const PORT = process.env.PORT || 3000;
 
-// 1. 로깅 미들웨어
-app.use((req: Request, res: Response, next: NextFunction) => {
-  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
-  next();
+// 글로벌 미들웨어 등록 (순서대로 실행됨)
+app.use(loggerMiddleware); // 1. 로그 찍고
+app.use(timingMiddleware); // 2. 시간 측정 시작
+
+app.get("/", (req, res) => {
+  res.send("Hello World!");
 });
 
-app.get("/", (req: Request, res: Response) => {
-  res.send("Hello World! NestJS 스터디 1주차입니다.");
+// 에러 발생 테스트 라우트
+app.get("/error-test", (req, res) => {
+  throw new Error("미들웨어가 에러를 잘 잡는지 확인해보세요!");
 });
 
-app.listen(port, () => {
-  console.log(`서버가 http://localhost:${port} 에서 실행 중입니다.`);
+// 에러 핸들러
+app.use(errorHandler);
+
+app.listen(PORT, () => {
+  console.log(`Server is running on http://localhost:${PORT}`);
 });
